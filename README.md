@@ -22,7 +22,7 @@ Este sistema debera extraer solo los nombres de los metodos y funciones de los r
 
 ### Requisitos
 - Docker y Docker Compose
-- GitHub Personal Access Token (opcional, mejora los rate limits)
+- GitHub Personal Access Token 
 
 ### Pasos
 
@@ -46,7 +46,7 @@ Este sistema debera extraer solo los nombres de los metodos y funciones de los r
    docker-compose down
    ```
 
-> **Nota**: Se usol `127.0.0.1` en lugar de `localhost`. si es que no llegase a funcionar el `localhost`.
+> **Nota**: Se uso `127.0.0.1` en lugar de `localhost`. si es que no llegase a funcionar el `localhost`.
 
 ## Decisiones de diseño
 
@@ -66,7 +66,7 @@ Este sistema debera extraer solo los nombres de los metodos y funciones de los r
 
 ## Tecnologías
 
- Miner:  Python 3.11, requests, redis-py, javalang, ast
- Visualizer: Node.js 20, ioredis, socket.io 
- Frontend:  Chart.js, Socket.io Client 
- Infra:  Docker, Docker Compose, Redis 7 Alpine 
+- **Miner**: Python 3.11, requests, redis-py, javalang, ast
+- **Visualizer**: Node.js 20, ioredis, socket.io
+- **Frontend**: Chart.js, Socket.io Client
+- **Infra**: Docker, Docker Compose, Redis 7 Alpine
