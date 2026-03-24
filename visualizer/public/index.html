@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> GitHub Diagnostico Ufro — Mining</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0f0f1a;
+      --card: #1a1a2e;
+      --input-bg: #16213e;
+      --accent: #7c3aed;
+      --accent-light: #a78bfa;
+      --accent-glow: rgba(124, 58, 237, 0.25);
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --border: #2d2d4a;
+      --ok: #22c55e;
+      --grad-start: #7c3aed;
+      --grad-end: #2563eb;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(37, 99, 235, 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 80%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      z-index: -1;
+      animation: pulse-bg 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-bg {
+      0% {
+        opacity: 0.7;
+      }
+
+      100% {
+        opacity: 1;
+      }
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-dim);
+      font-size: 0.95rem;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 28px;
+      text-align: center;
+      min-width: 160px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .stat .lbl {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat .val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-light);
+    }
+
+    .stat .val.green {
+      color: var(--ok);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .controls label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .controls input[type="number"] {
+      width: 80px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .controls input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .conn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      transition: background 0.3s;
+    }
+
+    .dot.on {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+      animation: glow 2s infinite;
+    }
+
+    @keyframes glow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 4px rgba(34, 197, 94, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.6);
+      }
+    }
+
+    .chart-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--grad-start), var(--grad-end));
+    }
+
+    .chart-box canvas {
+      width: 100% !important;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      padding: 16px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    footer a {
+      color: var(--accent-light);
+      text-decoration: none;
+    }
+
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 1.4rem;
+      }
+
+      .stat {
+        min-width: 120px;
+        padding: 12px 16px;
+      }
+
+      .chart-box {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>⚡ Miner diagnostico — En vivo</h1>
+      <p>Las palabras en metodos mas utilizados &amp; Repositorios mejores rankeados</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="lbl">Palabras totales</div>
+        <div class="val" id="totalWords">0</div>
+      </div>
+      <div class="stat">
+        <div class="lbl">Palabras unicas</div>
+        <div class="val" id="uniqueWords">0</div>
+      </div>
+      <div class="stat">
+        <div class="lbl">Estado en vivo</div>
+        <div class="val green" id="statusText" style="font-size:1rem;">Connecting…</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span class="conn">
+        <span class="dot" id="connDot"></span>
+        <span id="connLabel">Disconnected</span>
+      </span>
+      <label for="topNInput">Mostrar :</label>
+      <input type="number" id="topNInput" value="15" min="1" max="100" />
+    </div>
+
+    <div class="chart-box">
+      <canvas id="rankingChart"></canvas>
+    </div>
+
+    <footer>
+      Diagnostico Ufro &middot; Redis Pub/Sub &middot; Mining &middot;
+      Powered by <a href="https://github.com" target="_blank">GitHub API</a>
+    </footer>
+  </div>
+
+  <script>
+    const socket = io();
+
+    const connDot = document.getElementById("connDot");
+    const connLabel = document.getElementById("connLabel");
+    const statusText = document.getElementById("statusText");
+    const totalWordsEl = document.getElementById("totalWords");
+    const uniqueWordsEl = document.getElementById("uniqueWords");
+    const topNInput = document.getElementById("topNInput");
+
+    socket.on("connect", () => {
+      connDot.classList.add("on");
+      connLabel.textContent = "Connected";
+      statusText.textContent = "Mining…";
+      socket.emit("set-top-n", parseInt(topNInput.value, 10));
+    });
+
+    socket.on("disconnect", () => {
+      connDot.classList.remove("on");
+      connLabel.textContent = "Disconnected";
+      statusText.textContent = "Offline";
+    });
+
+    topNInput.addEventListener("change", () => {
+      let v = parseInt(topNInput.value, 10);
+      if (isNaN(v) || v < 1) v = 1;
+      if (v > 100) v = 100;
+      topNInput.value = v;
+      socket.emit("set-top-n", v);
+    });
+
+    const ctx = document.getElementById("rankingChart").getContext("2d");
+
+    const gradient = ctx.createLinearGradient(0, 0, ctx.canvas.width, 0);
+    gradient.addColorStop(0, "rgba(124, 58, 237, 0.85)");
+    gradient.addColorStop(1, "rgba(37, 99, 235, 0.85)");
+
+    const chart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "Frecuencia",
+          data: [],
+          backgroundColor: gradient,
+          borderColor: "rgba(124, 58, 237, 0.4)",
+          borderWidth: 1,
+          borderRadius: 6,
+          borderSkipped: false,
+        }],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400, easing: "easeOutQuart" },
+        layout: { padding: { right: 20 } },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { color: "rgba(255,255,255,0.05)" },
+            ticks: { color: "#94a3b8", font: { family: "Inter", size: 12 } },
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: "#e2e8f0", font: { family: "Inter", size: 13, weight: "600" } },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e",
+            titleColor: "#a78bfa",
+            bodyColor: "#e2e8f0",
+            borderColor: "#2d2d4a",
+            borderWidth: 1,
+            cornerRadius: 8,
+            padding: 12,
+            titleFont: { family: "Inter", weight: "700" },
+            bodyFont: { family: "Inter" },
+          },
+        },
+      },
+    });
+
+    function resizeChart(n) {
+      const h = Math.max(n * 36 + 60, 200);
+      chart.canvas.parentNode.style.height = h + "px";
+      chart.resize();
+    }
+
+    socket.on("ranking", (data) => {
+      totalWordsEl.textContent = (data.totalWords || 0).toLocaleString();
+      uniqueWordsEl.textContent = (data.uniqueWords || 0).toLocaleString();
+      chart.data.labels = data.labels || [];
+      chart.data.datasets[0].data = data.values || [];
+      resizeChart(data.labels ? data.labels.length : 0);
+      chart.update("none");
+    });
+  </script>
+</body>
+
+</html>
