@@ -1,0 +1,13 @@
+{
+  "name": "word-visualizer",
+  "version": "1.0.0",
+  "description": "Real-time word frequency visualizer from GitHub method names",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ioredis": "5.4.2",
+    "socket.io": "4.8.1"
+  }
+}
