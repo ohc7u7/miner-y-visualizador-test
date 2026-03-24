@@ -28,7 +28,7 @@ Este sistema debera extraer solo los nombres de los metodos y funciones de los r
 
 1. Crear archivo `.env` en la raíz:
    ```
-   GITHUB_TOKEN=tu_token_aqui
+   GITHUB_TOKEN=el-token-de-github-va-aca ej: ghp_123... 
    ```
 
 2. Levantar todo con un solo comando:
@@ -43,7 +43,7 @@ Este sistema debera extraer solo los nombres de los metodos y funciones de los r
 
 4. Para detener:
    ```bash
-   docker-compose down
+   docker-compose down / CTRL + C (x2)
    ```
 
 > **Nota**: Se uso `127.0.0.1` en lugar de `localhost`. si es que no llegase a funcionar el `localhost`.
